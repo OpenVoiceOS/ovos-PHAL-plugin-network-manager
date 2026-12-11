@@ -25,6 +25,9 @@ dependencies = [
     "ovos-bus-client>=0.0.3,<3.0.0"
 ]
 
+[project.optional-dependencies]
+test = ["pytest"]
+
 [project.urls]
 Homepage = "https://github.com/OpenVoiceOS/ovos-PHAL-plugin-network-manager"
 

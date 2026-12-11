@@ -97,6 +97,24 @@ This plugin also forgets networks that a client already connected to. Use the fo
 # - description: Emitted when a connection fails to forget
 ```
 
+##### Device network info
+
+A client reads the IP addresses and the Wi-Fi network of the device that runs this plugin. This is useful on a HiveMind satellite, where the skill runs on the server. The plugin answers with `message.response()`, so `bus.wait_for_response` works across HiveMind sessions.
+
+| Request | Request data | Response | Response data |
+| :--- | :--- | :--- | :--- |
+| `ovos.phal.nm.get.info` | none | `ovos.phal.nm.get.info.response` | `{"interfaces": {name: ipv4}, "ssid": str or null, "signal": int or null}` |
+
+- `interfaces` maps the name of each network device to its first IPv4 address, read from `nmcli device show`. The loopback device `lo` and devices without an IPv4 address are not in the list. The map is empty when nmcli fails.
+- `ssid` is the name of the active Wi-Fi network, or `null` when there is none.
+- `signal` is the signal strength of that network in percent, or `null`.
+
+On the HiveMind server, allow the satellite to send the response message:
+
+```bash
+hivemind-core allow-msg ovos.phal.nm.get.info.response <node_id>
+```
+
 # Related projects
 
 - [OpenVoiceOS/ovos-PHAL](https://github.com/OpenVoiceOS/ovos-PHAL): the hardware abstraction layer this plugin extends
