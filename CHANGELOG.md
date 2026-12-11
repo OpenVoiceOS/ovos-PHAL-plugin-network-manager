@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.4.0a1](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-network-manager/tree/1.4.0a1) (2026-12-11)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-network-manager/compare/1.3.7a2...1.4.0a1)
+
+**Merged pull requests:**
+
+- feat: report the device IP addresses and Wi-Fi network on the bus [\#51](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-network-manager/pull/51) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.3.7a2](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-network-manager/tree/1.3.7a2) (2026-07-31)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-network-manager/compare/1.3.7a1...1.3.7a2)
