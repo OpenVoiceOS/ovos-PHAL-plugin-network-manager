@@ -1,6 +1,8 @@
+import re
 import subprocess
 from distutils.spawn import find_executable
 
+from ifaddr import get_adapters
 from ovos_bus_client.message import Message
 from ovos_config import Configuration
 from ovos_plugin_manager.templates.phal import AdminPlugin, AdminValidator, PHALPlugin, PHALValidator
@@ -57,6 +59,44 @@ from ovos_utils.log import LOG
 # ovos.phal.nm.forget.failure
 # - type: Response
 # - description: Emitted when a connection fails to forget
+#
+# Device network info:
+# ovos.phal.nm.get.info
+# - type: Request
+# - description: Allows a client to read the IP addresses and Wi-Fi network of the device
+#
+# ovos.phal.nm.get.info.response
+# - type: Response (message.response(), works across HiveMind sessions)
+# - data: {"interfaces": {name: ipv4}, "ssid": str or None, "signal": int or None}
+
+
+def get_ifaces():
+    """Map each non-loopback adapter name to its first IPv4 address."""
+    res = {}
+    for iface in get_adapters():
+        if iface.name == "lo":
+            continue
+        for addr in iface.ips:
+            if addr.is_IPv4:
+                res[iface.nice_name] = addr.ip
+                break
+    return res
+
+
+def get_wifi():
+    """SSID and signal strength (percent) of the active Wi-Fi connection, or (None, None)."""
+    try:
+        output = subprocess.check_output(
+            ["nmcli", "--terse", "--fields", "active,ssid,signal", "device", "wifi"],
+            text=True, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.CalledProcessError):
+        return None, None
+    for line in output.splitlines():
+        # terse mode escapes ":" inside the SSID as "\:"
+        match = re.fullmatch(r"yes:(.*):(\d+)", line)
+        if match:
+            return match.group(1).replace("\\:", ":") or None, int(match.group(2))
+    return None, None
 
 
 class NetworkManagerValidator(PHALValidator):
@@ -95,6 +135,7 @@ class NetworkManagerPlugin(PHALPlugin):
         self.bus.on("ovos.phal.nm.disconnect", self.handle_network_disconnect_request)
         self.bus.on("ovos.phal.nm.forget", self.handle_network_forget_request)
         self.bus.on("ovos.phal.nm.get.connected", self.handle_network_connected_query)
+        self.bus.on("ovos.phal.nm.get.info", self.handle_network_info_query)
 
     # Network Manager Events
     def handle_network_scan_request(self, message):
@@ -239,6 +280,10 @@ class NetworkManagerPlugin(PHALPlugin):
                 break
         else:
             self.bus.emit(Message("ovos.phal.nm.is.not.connected"))
+
+    def handle_network_info_query(self, message):
+        ssid, signal = get_wifi()
+        self.bus.emit(message.response({"interfaces": get_ifaces(), "ssid": ssid, "signal": signal}))
 
 
 class NetworkManagerAdminValidator(AdminValidator, NetworkManagerValidator):

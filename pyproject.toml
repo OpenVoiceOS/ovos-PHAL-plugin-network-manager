@@ -22,8 +22,12 @@ classifiers = [
 dependencies = [
     "ovos-plugin-manager>=2.1.0,<3.0.0",
     "ovos-utils>=0.0.32,<1.0.0",
-    "ovos-bus-client>=0.0.3,<3.0.0"
+    "ovos-bus-client>=0.0.3,<3.0.0",
+    "ifaddr"
 ]
+
+[project.optional-dependencies]
+test = ["pytest"]
 
 [project.urls]
 Homepage = "https://github.com/OpenVoiceOS/ovos-PHAL-plugin-network-manager"
