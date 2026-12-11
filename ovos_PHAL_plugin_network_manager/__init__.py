@@ -94,7 +94,7 @@ def get_wifi():
     """SSID and signal strength (percent) of the active Wi-Fi connection, or (None, None)."""
     try:
         output = subprocess.check_output(
-            ["nmcli", "--terse", "--fields", "active,ssid,signal", "device", "wifi", "--rescan", "no"],
+            ["nmcli", "--terse", "--fields", "active,ssid,signal", "device", "wifi", "list", "--rescan", "no"],
             text=True, stderr=subprocess.DEVNULL, timeout=NMCLI_TIMEOUT)
     except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
         return None, None

@@ -98,5 +98,5 @@ def test_nmcli_timeout_gives_empty_results():
 def test_wifi_query_never_rescans_and_has_timeout():
     with patch.object(mod.subprocess, "check_output", return_value="") as run:
         mod.get_wifi()
-    assert run.call_args.args[0][-2:] == ["--rescan", "no"]
+    assert run.call_args.args[0][-4:] == ["wifi", "list", "--rescan", "no"]
     assert run.call_args.kwargs["timeout"] == 5
