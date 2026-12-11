@@ -1,8 +1,6 @@
 import re
 import subprocess
 from distutils.spawn import find_executable
-
-from ifaddr import get_adapters
 from ovos_bus_client.message import Message
 from ovos_config import Configuration
 from ovos_plugin_manager.templates.phal import AdminPlugin, AdminValidator, PHALPlugin, PHALValidator
@@ -71,15 +69,21 @@ from ovos_utils.log import LOG
 
 
 def get_ifaces():
-    """Map each non-loopback adapter name to its first IPv4 address."""
+    """Map each non-loopback device name to its first IPv4 address, from NetworkManager."""
+    try:
+        output = subprocess.check_output(
+            ["nmcli", "--terse", "--fields", "GENERAL.DEVICE,IP4.ADDRESS", "device", "show"],
+            text=True, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.CalledProcessError):
+        return {}
     res = {}
-    for iface in get_adapters():
-        if iface.name == "lo":
-            continue
-        for addr in iface.ips:
-            if addr.is_IPv4:
-                res[iface.nice_name] = addr.ip
-                break
+    device = None
+    for line in output.splitlines():
+        key, _, value = line.partition(":")
+        if key == "GENERAL.DEVICE":
+            device = value
+        elif key.startswith("IP4.ADDRESS") and device != "lo" and device not in res:
+            res[device] = value.split("/")[0]
     return res
 
 

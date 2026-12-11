@@ -35,26 +35,29 @@ def test_no_wifi_gives_null():
     assert response.data == {"interfaces": {"eth0": "192.168.1.10"}, "ssid": None, "signal": None}
 
 
-class _Ip:
-    def __init__(self, ip, v4=True):
-        self.ip, self.is_IPv4 = ip, v4
+NMCLI_SHOW = """GENERAL.DEVICE:eth0
+IP4.ADDRESS[1]:192.168.1.10/24
+IP4.ADDRESS[2]:192.168.1.11/24
+IP6.ADDRESS[1]:fe80::1/64
 
+GENERAL.DEVICE:wlan0
+IP4.ADDRESS[1]:10.0.0.7/8
 
-class _Adapter:
-    def __init__(self, name, ips):
-        self.name = self.nice_name = name
-        self.ips = ips
+GENERAL.DEVICE:p2p-dev-wlan0
+
+GENERAL.DEVICE:lo
+IP4.ADDRESS[1]:127.0.0.1/8
+"""
 
 
 def test_get_ifaces_rules():
-    adapters = [
-        _Adapter("lo", [_Ip("127.0.0.1")]),
-        _Adapter("eth0", [_Ip("fe80::1", False), _Ip("192.168.1.10"), _Ip("192.168.1.11")]),
-        _Adapter("down0", []),
-        _Adapter("v6only", [_Ip("fe80::2", False)]),
-    ]
-    with patch.object(mod, "get_adapters", return_value=adapters):
-        assert mod.get_ifaces() == {"eth0": "192.168.1.10"}
+    with patch.object(mod.subprocess, "check_output", return_value=NMCLI_SHOW):
+        assert mod.get_ifaces() == {"eth0": "192.168.1.10", "wlan0": "10.0.0.7"}
+
+
+def test_get_ifaces_nmcli_missing():
+    with patch.object(mod.subprocess, "check_output", side_effect=FileNotFoundError):
+        assert mod.get_ifaces() == {}
 
 
 def test_get_wifi_picks_active_row():
