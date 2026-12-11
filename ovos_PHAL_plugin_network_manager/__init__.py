@@ -68,13 +68,16 @@ from ovos_utils.log import LOG
 # - data: {"interfaces": {name: ipv4}, "ssid": str or None, "signal": int or None}
 
 
+NMCLI_TIMEOUT = 5  # seconds
+
+
 def get_ifaces():
     """Map each non-loopback device name to its first IPv4 address, from NetworkManager."""
     try:
         output = subprocess.check_output(
             ["nmcli", "--terse", "--fields", "GENERAL.DEVICE,IP4.ADDRESS", "device", "show"],
-            text=True, stderr=subprocess.DEVNULL)
-    except (OSError, subprocess.CalledProcessError):
+            text=True, stderr=subprocess.DEVNULL, timeout=NMCLI_TIMEOUT)
+    except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
         return {}
     res = {}
     device = None
@@ -91,15 +94,15 @@ def get_wifi():
     """SSID and signal strength (percent) of the active Wi-Fi connection, or (None, None)."""
     try:
         output = subprocess.check_output(
-            ["nmcli", "--terse", "--fields", "active,ssid,signal", "device", "wifi"],
-            text=True, stderr=subprocess.DEVNULL)
-    except (OSError, subprocess.CalledProcessError):
+            ["nmcli", "--terse", "--fields", "active,ssid,signal", "device", "wifi", "--rescan", "no"],
+            text=True, stderr=subprocess.DEVNULL, timeout=NMCLI_TIMEOUT)
+    except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
         return None, None
     for line in output.splitlines():
-        # terse mode escapes ":" inside the SSID as "\:"
+        # terse mode escapes ":" and "\" inside the SSID with a backslash
         match = re.fullmatch(r"yes:(.*):(\d+)", line)
         if match:
-            return match.group(1).replace("\\:", ":") or None, int(match.group(2))
+            return re.sub(r"\\(.)", r"\1", match.group(1)) or None, int(match.group(2))
     return None, None
 
 

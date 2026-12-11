@@ -74,3 +74,29 @@ def test_get_wifi_no_active_row():
 def test_get_wifi_nmcli_missing():
     with patch.object(mod.subprocess, "check_output", side_effect=FileNotFoundError):
         assert mod.get_wifi() == (None, None)
+
+
+def test_get_wifi_unescapes_colon_and_backslash():
+    out = "yes:a\\\\b\\:c:50\n"  # terse line: yes:a\\b\:c:50
+    with patch.object(mod.subprocess, "check_output", return_value=out):
+        assert mod.get_wifi() == ("a\\b:c", 50)
+
+
+def test_get_wifi_ssid_ending_in_backslash():
+    out = "yes:net\\\\:42\n"  # terse line: yes:net\\:42
+    with patch.object(mod.subprocess, "check_output", return_value=out):
+        assert mod.get_wifi() == ("net\\", 42)
+
+
+def test_nmcli_timeout_gives_empty_results():
+    timeout = mod.subprocess.TimeoutExpired("nmcli", mod.NMCLI_TIMEOUT)
+    with patch.object(mod.subprocess, "check_output", side_effect=timeout):
+        assert mod.get_ifaces() == {}
+        assert mod.get_wifi() == (None, None)
+
+
+def test_wifi_query_never_rescans_and_has_timeout():
+    with patch.object(mod.subprocess, "check_output", return_value="") as run:
+        mod.get_wifi()
+    assert run.call_args.args[0][-2:] == ["--rescan", "no"]
+    assert run.call_args.kwargs["timeout"] == 5
