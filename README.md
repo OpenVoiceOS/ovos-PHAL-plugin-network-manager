@@ -1,125 +1,99 @@
-# PHAL plugin - Network Manager
+# Network Manager PHAL plugin
+<!-- agent-hint
+covers: what the plugin does, install, configuration and one bus example
+source: ovos_PHAL_plugin_network_manager/__init__.py, pyproject.toml
+generated: no
+verify: python3 docs/check_examples.py
+see: docs/index.md
+-->
 
-This plugin provides the network manager interface for OpenVoiceOS. It uses `nmcli` for all communication with NetworkManager. The D-Bus interface is a work in progress ([#15](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-network-manager/pull/15)).
+This [OpenVoiceOS](https://github.com/OpenVoiceOS) PHAL plugin connects the message bus to NetworkManager.
+A client on the bus can scan for Wi-Fi networks, connect, disconnect and forget a network.
+The client can also read the IP addresses and the Wi-Fi network of the device.
+The plugin runs `nmcli` for each request.
 
-# Requires
+## Requirements
 
-This plugin needs `nmcli`.
+- NetworkManager, with the `nmcli` command on the `PATH` of the service that loads the plugin.
+  Without `nmcli`, the service does not load the plugin.
+- [ovos-PHAL](https://github.com/OpenVoiceOS/ovos-PHAL), the service that loads PHAL plugins.
 
-# Install
+## Install
 
 ```bash
-pip install ovos-PHAL-plugin-network-manager
+uv pip install --prerelease=allow ovos-PHAL-plugin-network-manager
 ```
 
-# Config
+The command allows prereleases because the stable release does not answer `ovos.phal.nm.get.info`.
+The stable release also does not accept `ovos-bus-client` 2 or `ovos-plugin-manager` 3.
 
-This plugin is an admin plugin. It needs to run as root and to be enabled in `mycroft.conf`.
+Install the package in the environment of the PHAL service, then restart the service.
 
-```javascript
+## Configuration
+
+With no configuration, the `ovos_PHAL` service loads the plugin and runs it as the service user.
+To run the plugin as root, enable it in the `PHAL.admin` section.
+The `ovos_PHAL_admin` service then loads it.
+Put this block in `/etc/mycroft/mycroft.conf`, which the two services read:
+
+```json
 {
-"PHAL": {
+  "PHAL": {
     "admin": {
-        "ovos-PHAL-plugin-network-manager": {"enabled": true}
+      "ovos-PHAL-plugin-network-manager": {"enabled": true}
     }
+  }
 }
-}
 ```
 
-If you omit this config, the plugin runs as the regular user. In that case, set the [polkit policy](https://github.com/OpenVoiceOS/ovos-buildroot/blob/5c7af8b05892206846ae06adb3478f1df620bf6b/buildroot-external/rootfs-overlay/base/etc/polkit-1/rules.d/50-org.freedesktop.NetworkManager.rules) to allow `nmcli` without sudo.
+| Key | Default | Effect |
+| :--- | :--- | :--- |
+| `PHAL.ovos-PHAL-plugin-network-manager.enabled` | not set | `false` stops `ovos_PHAL` from loading the plugin. |
+| `PHAL.admin.ovos-PHAL-plugin-network-manager.enabled` | not set | `true` lets `ovos_PHAL_admin` load the plugin. |
 
-# Event Details
+The plugin reads no other key.
+[Run modes and permissions](docs/run-modes.md) gives the full rules and the permission setup for user mode.
 
-##### Scanning
+## Example
 
-This plugin scans for nearby networks. Use the following event to start a scan.
+This program asks for the network information of the device.
+Run it where the OVOS message bus is available.
 
 ```python
-# Scanning:
-# ovos.phal.nm.scan
-# - type: Request
-# - description: Allows client to request for a network scan
-#
-# ovos.phal.nm.scan.complete
-# - type: Response
-# - description: Emited when the requested scan is completed
-# with a network list
+from ovos_bus_client import MessageBusClient
+from ovos_bus_client.message import Message
+
+bus = MessageBusClient()
+bus.run_in_thread()
+response = bus.wait_for_response(Message("ovos.phal.nm.get.info"), timeout=15)
+if response is not None:
+    print(response.data)
+bus.close()
 ```
 
-##### Connecting
-
-This plugin connects to and disconnects from networks. Use the following events to manage a connection.
+The response holds three keys.
+The test suite uses data of this shape:
 
 ```python
-# Connecting:
-# ovos.phal.nm.connect
-# - type: Request
-# - description: Allows clients to connect to a given network
-#
-# ovos.phal.nm.connection.successful
-# - type: Response
-# - description: Emitted when a connection is successfully established
-#
-# ovos.phal.nm.connection.failure
-# - type: Response
-# - description: Emitted when a connection fails to establish
-#
-# Disconnecting:
-# ovos.phal.nm.disconnect
-# - type: Request
-# - description: Allows clients to disconnect from a network
-#
-# ovos.phal.nm.disconnection.successful
-# - type: Response
-# - description: Emitted when a connection successfully disconnects
-#
-# ovos.phal.nm.disconnection.failure
-# - type: Response
-# - description: Emitted when a connection fails to disconnect
+{"interfaces": {"eth0": "192.168.1.10", "wlan0": "10.0.0.7"}, "ssid": "HomeNet", "signal": 71}
 ```
 
-##### Forget Networks
+## Documentation
 
-This plugin also forgets networks that a client already connected to. Use the following events to forget a network.
+| Page | What you get there |
+| :--- | :--- |
+| [Run modes and permissions](docs/run-modes.md) | User mode, admin mode, the polkit rule and the entry points |
+| [Bus messages](docs/bus-messages.md) | Each request, each reply, the `nmcli` commands, the limits and HiveMind use |
+| [PHAL in the OVOS technical manual](https://openvoiceos.github.io/beta-technical-manual/phal/) | How the PHAL services find and load plugins |
 
-```python
-# Forgetting:
-# ovos.phal.nm.forget
-# - type: Request
-# - description: Allows a client to forget a network
-#
-# ovos.phal.nm.forget.successful
-# - type: Response
-# - description: Emitted when a connection successfully is forgetten
-#
-# ovos.phal.nm.forget.failure
-# - type: Response
-# - description: Emitted when a connection fails to forget
-```
+## Related projects
 
-##### Device network info
+- [ovos-PHAL-plugin-connectivity-events](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-connectivity-events): reports connectivity changes on the message bus.
 
-A client reads the IP addresses and the Wi-Fi network of the device that runs this plugin. This is useful on a HiveMind satellite, where the skill runs on the server. The plugin answers with `message.response()`, so `bus.wait_for_response` works across HiveMind sessions.
+## Credits
 
-| Request | Request data | Response | Response data |
-| :--- | :--- | :--- | :--- |
-| `ovos.phal.nm.get.info` | none | `ovos.phal.nm.get.info.response` | `{"interfaces": {name: ipv4}, "ssid": str or null, "signal": int or null}` |
+The package metadata names Aiix as the author.
 
-- `interfaces` maps the name of each network device to its first IPv4 address, read from `nmcli device show`. The loopback device `lo` and devices without an IPv4 address are not in the list. The map is empty when nmcli fails.
-- `ssid` is the name of the active Wi-Fi network, or `null` when there is none.
-- `signal` is the signal strength of that network in percent, or `null`.
+## License
 
-On the HiveMind server, allow the satellite to send the response message:
-
-```bash
-hivemind-core allow-msg ovos.phal.nm.get.info.response <node_id>
-```
-
-# Related projects
-
-- [OpenVoiceOS/ovos-PHAL](https://github.com/OpenVoiceOS/ovos-PHAL): the hardware abstraction layer this plugin extends
-- [OpenVoiceOS/ovos-PHAL-plugin-wifi-setup](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-wifi-setup): guides a device through first-time WiFi setup
-
-# License
-
-Apache-2.0
+[Apache-2.0](LICENSE)
