@@ -138,6 +138,13 @@ def main():
             ast.parse(block)
     print(f"config blocks compared: {blocks}")
 
+    (plugin,) = names
+    check("configuration table", {(ticks(r[0]).pop(), r[1]) for r in table("README.md", "Key", "Default")},
+          {(f"PHAL.{plugin}.enabled", "not set"), (f"PHAL.admin.{plugin}.enabled", "not set")})
+    words = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
+    check("request count of the index", re.findall(r"answers (\w+) request", PAGES["docs/index.md"]),
+          [words[len(requests)]])
+
     for error in ERRORS:
         print(f"DIFFERENCE {error}")
     print(f"pages read: {len(PAGES)}, requests: {len(requests)}, replies: {len(replies)}, "

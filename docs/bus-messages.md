@@ -90,18 +90,21 @@ The plugin writes an error to the log.
 The `reconnect` request does not do this check.
 
 For a network with no password, send `ovos.phal.nm.connect.open.network`.
-The `connect` request always passes a password to `nmcli`.
+The `connect` request adds the `password` value to the `nmcli` command, also when `security_type` is `open`.
 An absent `password` key gives an empty password.
 
 The plugin does not watch a connection and does not reconnect it by itself.
 [Issue #14](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-network-manager/issues/14) reports a Wi-Fi connection that does not come back.
 
-`connect` fails in two ways:
+The `ovos.phal.nm.connection.failure` reply of `connect` holds one of two errors:
 
 | errorCode | errorMessage | Cause |
 | :--- | :--- | :--- |
 | `0` | `Password Required` | `password` is `null` and `security_type` is not `open`. |
 | `1` | `Connection Failed` | The `nmcli` output does not report success. |
+
+When `password` is `null` and `security_type` is `open`, the `connect` request raises an error in the plugin and sends no reply.
+Leave out the `password` key, or send `ovos.phal.nm.connect.open.network`.
 
 The requests `connect.open.network` and `reconnect` send only error code `1`.
 
@@ -146,6 +149,12 @@ The other replies are messages with no context from the request.
 
 A [HiveMind voice satellite](https://github.com/JarbasHiveMind/HiveMind-voice-sat) starts ovos-PHAL on its HiveMind connection when ovos-PHAL is installed.
 A skill on the server can then read the network information of the satellite with `ovos.phal.nm.get.info`.
+
+The `destination` in the context of the request must hold the peer ID of the satellite.
+The server does not deliver a request without it to the satellite.
+The `source` in that context must not be the peer ID of a connected client.
+When a PHAL service on the server loads the plugin, that service also answers the request.
+
 The server must allow the satellite to send the response.
 Run this command on the server, with the node ID of the satellite:
 
