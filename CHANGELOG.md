@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.4.1a2](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-network-manager/tree/1.4.1a2) (2026-12-25)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-network-manager/compare/1.4.1a1...1.4.1a2)
+
+**Merged pull requests:**
+
+- docs: rewrite the README and add a docs folder [\#55](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-network-manager/pull/55) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.4.1a1](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-network-manager/tree/1.4.1a1) (2026-12-22)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-network-manager/compare/1.4.0a1...1.4.1a1)
